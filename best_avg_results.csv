@@ -1,0 +1,2 @@
+SEED,hidden_layers,proj_dim,lr,batch_size,contrastive_w,evidential_w,best_epoch,best_CI,best_p_value,best_ibs
+1,"[256, 128]",64,1e-05,32,0.1,0.1,1,0.5949262975349933,0.4498051747792857,0.6246235680096109
