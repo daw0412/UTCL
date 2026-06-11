@@ -1,0 +1,2 @@
+median_risk,risk_range,high_risk_count,low_risk_count,high_risk_event_rate,low_risk_event_rate,high_risk_mean_time,low_risk_mean_time
+0.007969409,"[-1.3832743, 0.46193418]",25,25,0.68,0.36,1.9004931449890137,2.9125478267669678
