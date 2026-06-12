@@ -46,7 +46,7 @@ The framework consists of four major stages:
 
 ### 1. Multi-Omics Feature Integration
 
-UTCL-Surv integrates heterogeneous molecular profiles including:
+UTCL-Surv can integrate different molecular profiles including:
 
 - mRNA expression
 - DNA methylation
@@ -122,73 +122,6 @@ UTCL-Surv addresses these challenges by introducing uncertainty-aware representa
 - Pathway enrichment analysis.
 - Prognostic biomarker identification.
 
----
-
-## Biological Interpretation Pipeline
-
-```
-
-The interpretation module enables UTCL-Surv not only to predict patient outcomes but also to uncover biologically meaningful prognostic signatures.
-
----
-
-## Experimental Evaluation
-
-UTCL-Surv was evaluated on multiple TCGA cancer cohorts and compared against both traditional machine learning approaches and state-of-the-art deep survival models.
-
-
-### Main Findings
-
-- Consistently improved prognostic performance.
-- Better risk stratification capability.
-- Enhanced robustness across cancer types.
-- More biologically relevant prognostic biomarkers.
-
----
-
-
----
-
-## Installation
-
-```bash
-git clone https://github.com/yourname/UTCL-Surv.git
-
-cd UTCL-Surv
-
-pip install -r requirements.txt
-```
-
----
-
-## Training
-
-```bash
-python train.py
-```
-
----
-
-## Evaluation
-
-```bash
-python evaluate.py
-```
-
----
-
-## Citation
-
-If you find this work useful in your research, please cite:
-
-```bibtex
-@article{UTCLSurv2026,
-  title={UTCL-Surv: Uncertainty-Guided Time-Aware Contrastive Learning for Robust and Interpretable Cancer Prognosis Prediction},
-  author={Author},
-  journal={Journal},
-  year={2026}
-}
-```
 
 
 ---
