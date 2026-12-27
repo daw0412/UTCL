@@ -10,8 +10,6 @@ from captum.attr import IntegratedGradients
 import matplotlib.pyplot as plt
 import os
 
-
-
 def set_seed(seed):
     np.random.seed(seed)
     random.seed(seed)
@@ -21,11 +19,8 @@ def set_seed(seed):
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
-
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"Using device: {device}")
-
-
 
 def load_data(path):
     df = pd.read_csv(path, index_col=0)
@@ -35,8 +30,6 @@ def load_data(path):
     feature_names = df.index[2:].tolist()
     expr = StandardScaler().fit_transform(expr)
     return expr, time, status, feature_names
-
-
 
 class Model(nn.Module):
     def __init__(self, input_dim, hidden_layers=[256, 128], proj_dim=64):
@@ -66,8 +59,6 @@ class Model(nn.Module):
         mu = self.mu(z).squeeze()
         return mu
 
-
-
 def cox_loss(risk, time, status):
     idx = torch.argsort(time, descending=True)
     risk = risk[idx]
@@ -76,10 +67,8 @@ def cox_loss(risk, time, status):
     log_cumsum = torch.log(torch.cumsum(hazard, dim=0))
     return (-(risk - log_cumsum) * status).mean()
 
-
 def evidential_loss(mu, var):
     return torch.mean((mu ** 2) / (var + 1e-6) + torch.log(var + 1e-6))
-
 
 def contrastive_loss(z, time, status, uncertainty):
     dist = torch.cdist(z, z)
@@ -91,8 +80,6 @@ def contrastive_loss(z, time, status, uncertainty):
     pair_w = w.unsqueeze(1) * w.unsqueeze(0)
     loss = base * pair_w * mask
     return loss.sum() / (mask.sum() + 1e-6)
-
-
 
 def compute_metrics_stable(risk_train, risk_test, t_train, t_test, e_train, e_test):
     try:
@@ -145,7 +132,6 @@ def compute_metrics_stable(risk_train, risk_test, t_train, t_test, e_train, e_te
 
         y_train = Surv.from_arrays(e_train.astype(bool), t_train)
         y_test = Surv.from_arrays(e_test_clip.astype(bool), t_test_clip)
-
         surv_preds = np.exp(-np.outer(np.exp(risk_test_clip), times))
 
         ibs = integrated_brier_score(y_train, y_test, surv_preds, times)
@@ -154,14 +140,10 @@ def compute_metrics_stable(risk_train, risk_test, t_train, t_test, e_train, e_te
 
     return ci, ibs, p_value
 
-
-
 def compute_sample_level_ig(model, x_data, batch_size=32, n_steps=50):
 
     model.eval()
     model.to(device)
-
-
     x_tensor_test = torch.tensor(x_data[:5], dtype=torch.float32, device=device, requires_grad=True)
     output = model.forward_for_ig(x_tensor_test)
     output.mean().backward()
@@ -174,7 +156,6 @@ def compute_sample_level_ig(model, x_data, batch_size=32, n_steps=50):
     ig = IntegratedGradients(model.forward_for_ig)
     x_tensor = torch.tensor(x_data, dtype=torch.float32, device=device)
 
-
     baseline = torch.ones_like(x_tensor) * x_tensor.mean(dim=0)
 
     all_attributions = []
@@ -183,7 +164,6 @@ def compute_sample_level_ig(model, x_data, batch_size=32, n_steps=50):
     for i in range(0, n_samples, batch_size):
         batch_x = x_tensor[i:i + batch_size]
         batch_baseline = baseline[i:i + batch_size]
-
         try:
             attributions = ig.attribute(
                 batch_x,
@@ -198,13 +178,8 @@ def compute_sample_level_ig(model, x_data, batch_size=32, n_steps=50):
 
     attributions = np.concatenate(all_attributions, axis=0)
 
-
     print(f"IG statistics: average={attributions.mean():.6f}, std={attributions.std():.6f}")
-
-
     return attributions
-
-
 
 def plot_risk_vs_ig_scatter(risk_scores, attributions, feature_names,
                             top_k=20, save_path="risk_vs_ig_scatter.png"):
@@ -213,10 +188,8 @@ def plot_risk_vs_ig_scatter(risk_scores, attributions, feature_names,
         print("empty!")
         return None
 
-
     mean_importance = np.abs(attributions).mean(axis=0)
     top_features_idx = np.argsort(mean_importance)[-top_k:][::-1]
-
 
     n_cols = 5
     n_rows = (top_k + n_cols - 1) // n_cols
@@ -233,14 +206,11 @@ def plot_risk_vs_ig_scatter(risk_scores, attributions, feature_names,
         row = idx // n_cols
         col = idx % n_cols
         ax = axes[row, col]
-
         feature_name = feature_names[feat_idx]
         feature_ig = attributions[:, feat_idx]
 
-
         scatter = ax.scatter(risk_scores, feature_ig, c=risk_scores,
                              cmap='viridis', alpha=0.6, s=30, edgecolors='black', linewidth=0.5)
-
 
         corr = np.corrcoef(risk_scores, feature_ig)[0, 1]
         correlations.append({
@@ -248,7 +218,6 @@ def plot_risk_vs_ig_scatter(risk_scores, attributions, feature_names,
             'correlation': corr,
             'mean_ig': mean_importance[feat_idx]
         })
-
 
         if len(risk_scores) > 1:
             z = np.polyfit(risk_scores, feature_ig, 1)
@@ -259,7 +228,6 @@ def plot_risk_vs_ig_scatter(risk_scores, attributions, feature_names,
         ax.set_xlabel('Risk Score', fontsize=10)
         ax.set_ylabel('IG Attribution', fontsize=10)
 
-
         if len(feature_name) > 25:
             feature_name = feature_name[:22] + '...'
         ax.set_title(f'{feature_name}', fontsize=11)
@@ -267,28 +235,17 @@ def plot_risk_vs_ig_scatter(risk_scores, attributions, feature_names,
         ax.grid(True, alpha=0.3)
         ax.axhline(y=0, color='gray', linestyle='-', alpha=0.3)
 
-
-
-
-
     corr_df = pd.DataFrame(correlations).sort_values('correlation', ascending=False)
     corr_file = save_path.replace('.png', '_correlations.csv')
     corr_df.to_csv(corr_file, index=False)
-
-
     return corr_df
-
-
 
 def save_high_low_risk_values(risk_scores, time, status, save_dir="risk_analysis", prefix="training"):
 
     os.makedirs(save_dir, exist_ok=True)
-
-
     median_risk = np.median(risk_scores)
     high_risk_mask = risk_scores >= median_risk
     low_risk_mask = risk_scores < median_risk
-
 
     results_df = pd.DataFrame({
         'sample_id': np.arange(len(risk_scores)),
@@ -298,22 +255,15 @@ def save_high_low_risk_values(risk_scores, time, status, save_dir="risk_analysis
         'risk_group': np.where(high_risk_mask, 'High', 'Low')
     })
 
-
     full_path = os.path.join(save_dir, f"{prefix}_all_samples_with_risk.csv")
     results_df.to_csv(full_path, index=False)
 
-
-
     high_risk_df = results_df[high_risk_mask].copy()
     low_risk_df = results_df[low_risk_mask].copy()
-
     high_path = os.path.join(save_dir, f"{prefix}_high_risk_samples.csv")
     low_path = os.path.join(save_dir, f"{prefix}_low_risk_samples.csv")
-
     high_risk_df.to_csv(high_path, index=False)
     low_risk_df.to_csv(low_path, index=False)
-
-
 
     stats = {
         'median_risk': median_risk,
@@ -329,7 +279,6 @@ def save_high_low_risk_values(risk_scores, time, status, save_dir="risk_analysis
     stats_df = pd.DataFrame([stats])
     stats_path = os.path.join(save_dir, f"{prefix}_risk_statistics.csv")
     stats_df.to_csv(stats_path, index=False)
-
 
 def train_full_model(x_train, t_train, e_train, feature_names_train,
                      test_datasets,
@@ -367,7 +316,6 @@ def train_full_model(x_train, t_train, e_train, feature_names_train,
             opt.step()
             epoch_loss += loss.item()
 
-
         model.eval()
         with torch.no_grad():
             risk_train, _, _, _ = model(x_train.to(device))
@@ -387,14 +335,10 @@ def train_full_model(x_train, t_train, e_train, feature_names_train,
 
         model.train()
 
-
-
-
     model.eval()
     with torch.no_grad():
         risk_train, _, _, _ = model(x_train.to(device))
     risk_train_np = risk_train.cpu().numpy()
-
 
     attributions = compute_sample_level_ig(model, x_train.cpu().numpy())
 
@@ -411,8 +355,6 @@ def train_full_model(x_train, t_train, e_train, feature_names_train,
                                        f"feature_importance_seed{seed}_epoch{epochs}.csv")
         importance_df.to_csv(importance_path, index=False)
         print(f"Feature importance has been saved to: {importance_path}")
-
-
         scatter_path = os.path.join(feature_importance_dir,
                                     f"risk_vs_ig_scatter_seed{seed}_epoch{epochs}.png")
         corr_df = plot_risk_vs_ig_scatter(
@@ -421,18 +363,13 @@ def train_full_model(x_train, t_train, e_train, feature_names_train,
         )
     else:
         print("IG calculation failed")
-
     return model
 
-
-
 if __name__ == "__main__":
-
 
     X_train, t_train, e_train, feature_names_train = load_data("data/test.csv")
     test_paths = {
         "D1": "data/test.csv",
-
     }
 
     test_datasets = {}
@@ -444,16 +381,14 @@ if __name__ == "__main__":
             e
         )
 
-
-
     param_dict = {
         "hidden_layers": [[128, 64]],
-        "proj_dim": [64],
-        "learning_rate": [1e-7],
-        "batch_size": [32],
+        "proj_dim": [512],
+        "learning_rate": [1e-5],
+        "batch_size": [16],
         "contrastive_weight": [0.1],
         "evidential_weight": [0.1],
-        "epochs": 42,
+        "epochs": 10000,
         "SEED": [1],
     }
 
@@ -473,5 +408,4 @@ if __name__ == "__main__":
             batch_size=32,
             seed=1
         )
-
     print("\nfinished！")
