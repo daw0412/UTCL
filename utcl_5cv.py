@@ -74,7 +74,6 @@ def compute_metrics_stable(risk_train, risk_test, t_train, t_test, e_train, e_te
         ci = concordance_index(t_test, -risk_test, e_test)
     except:
         ci = np.nan
-
     try:
         from lifelines.statistics import logrank_test
 
@@ -112,7 +111,6 @@ def compute_metrics_stable(risk_train, risk_test, t_train, t_test, e_train, e_te
     t_test_clip = t_test[valid_mask]
     e_test_clip = e_test[valid_mask]
     risk_test_clip = risk_test[valid_mask]
-
     t_min = max(t_train.min(), t_test_clip.min())
     t_max = min(t_train.max(), t_test_clip.max())
 
@@ -127,11 +125,9 @@ def compute_metrics_stable(risk_train, risk_test, t_train, t_test, e_train, e_te
 
         y_train = Surv.from_arrays(e_train.astype(bool), t_train)
         y_test = Surv.from_arrays(e_test_clip.astype(bool), t_test_clip)
-
         surv_preds = np.exp(
             -np.outer(np.exp(risk_test_clip), times)
         )
-
         ibs = integrated_brier_score(
             y_train,
             y_test,
@@ -171,7 +167,6 @@ def train_model(x_train, t_train, e_train,
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     n = x_train.shape[0]
     batch_size = batch_size or n
-
     ci_list, p_value_list, ibs_list = [], [], []
 
     for ep in range(epochs):
@@ -201,7 +196,6 @@ def train_model(x_train, t_train, e_train,
         t_val_np = t_val.cpu().numpy()
         e_train_np = e_train.cpu().numpy()
         e_val_np = e_val.cpu().numpy()
-
         ci, p_value, ibs = compute_metrics_stable(
             r_train, r_val,
             t_train_np, t_val_np,
@@ -211,7 +205,6 @@ def train_model(x_train, t_train, e_train,
         ci_list.append(ci)
         p_value_list.append(p_value)
         ibs_list.append(ibs)
-
         print(f"Epoch {ep+1}: CI={ci:.4f}, p_value={p_value:.4f}, ibs={ibs:.4f}")
         model.train()
 
@@ -268,7 +261,6 @@ def cross_validation(X, time, status, param_dict):
                                     fold_ci.append(ci_list)
                                     fold_p_value.append(p_value_list)
                                     fold_ibs.append(ibs_list)
-
                                     df = pd.DataFrame({
                                         "epoch": np.arange(1, len(ci_list)+1),
                                         "CI": ci_list,
@@ -333,7 +325,6 @@ param_dict = {
     "evidential_weight": [0.1, 1, 10],
     "epochs": 10000
 }
-
 
 if __name__ == "__main__":
     X, time, status = load_data("data/lusc.csv")
