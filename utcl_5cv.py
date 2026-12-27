@@ -10,7 +10,6 @@ from lifelines.utils import concordance_index
 from sklearn.metrics import roc_auc_score
 import os
 
-
 def set_seed(seed):
     np.random.seed(seed)
     random.seed(seed)
@@ -19,13 +18,10 @@ def set_seed(seed):
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
-
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print("Using device:", device)
 
-# ===============================
 # load dataset
-# ===============================
 def load_data(path):
     df = pd.read_csv(path, index_col=0)
     time = df.iloc[0].values.astype(float)
@@ -33,7 +29,6 @@ def load_data(path):
     expr = df.iloc[2:].values.astype(float).T
     expr = StandardScaler().fit_transform(expr)
     return expr, time, status
-
 
 class Model(nn.Module):
     def __init__(self, input_dim, hidden_layers=[256,128], proj_dim=64):
@@ -55,7 +50,6 @@ class Model(nn.Module):
         z_proj = F.normalize(self.proj(z), dim=1)
         return mu, var, z_proj, z
 
-
 def cox_loss(risk, time, status):
     idx = torch.argsort(time, descending=True)
     risk, status = risk[idx], status[idx]
@@ -73,7 +67,6 @@ def contrastive_loss(z, time, status, uncertainty):
     w = torch.exp(-uncertainty).detach()
     pair_w = w.unsqueeze(1) * w.unsqueeze(0)
     return (base * pair_w * mask).sum() / (mask.sum() + 1e-6)
-
 
 def compute_metrics_stable(risk_train, risk_test, t_train, t_test, e_train, e_test):
 
@@ -107,7 +100,7 @@ def compute_metrics_stable(risk_train, risk_test, t_train, t_test, e_train, e_te
                 p_value = -np.log10(p)
 
     except Exception as e:
-        print("⚠️ log-rank失败:", e)
+        print("⚠️ failed:", e)
         p_value = np.nan
 
     max_train_time = np.max(t_train)
@@ -147,11 +140,10 @@ def compute_metrics_stable(risk_train, risk_test, t_train, t_test, e_train, e_te
         )
 
     except Exception as e:
-        print("⚠️ IBS失败:", e)
+        print("⚠️ failed:", e)
         ibs = np.nan
 
     return ci, ibs, p_value
-
 
 def compute_ibs_km(risk, t, e, t_train, e_train):
     surv_prob = 1 / (1 + np.exp(risk))
@@ -167,7 +159,6 @@ def compute_ibs_km(risk, t, e, t_train, e_train):
         brier_scores.append(brier)
     ibs = np.trapz(brier_scores, times) / (times[-1] - times[0] + 1e-8)
     return ibs
-
 
 def train_model(x_train, t_train, e_train,
                 x_val, t_val, e_val,
@@ -232,7 +223,6 @@ def train_model(x_train, t_train, e_train,
     e_val_np = e_val.cpu().numpy()
 
     return ci_list, p_value_list, ibs_list, risk_val, t_val_np, e_val_np
-
 
 def cross_validation(X, time, status, param_dict):
     if os.path.exists("epoch_metrics.csv"):
@@ -330,25 +320,22 @@ def cross_validation(X, time, status, param_dict):
                                     index=False
                                 )
                                 print("\n>>> PARAM RESULT:", result)
-
     return best_results
 
-# ===============================
 # hyper-parameters
-# ===============================
 param_dict = {
     "SEED": [1],
-    "hidden_layers": [[256,128]],
-    "proj_dim": [64],
-    "learning_rate": [1e-5],
-    "batch_size": [32],
-    "contrastive_weight": [0.1],
-    "evidential_weight": [0.1],
-    "epochs": 50
+    "hidden_layers": [[256, 128]],
+    "proj_dim": [512],
+    "learning_rate": [1e-4, 5e-5, 1e-5],
+    "batch_size": [None, 128, 32],
+    "contrastive_weight": [0.1, 1, 10],
+    "evidential_weight": [0.1, 1, 10],
+    "epochs": 10000
 }
 
 
 if __name__ == "__main__":
-    X, time, status = load_data("data/test.csv")
+    X, time, status = load_data("data/lusc.csv")
     results = cross_validation(X, time, status, param_dict)
     print(pd.DataFrame(results))
