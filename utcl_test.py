@@ -400,12 +400,12 @@ if __name__ == "__main__":
             feature_names_train,
             test_datasets,
             hidden_layers=[128, 64],
-            proj_dim=64,
+            proj_dim=512,
             lr=1e-5,
             contrastive_w=0.1,
             evidential_w=0.1,
-            epochs=42,
-            batch_size=32,
+            epochs=10000,
+            batch_size=16,
             seed=1
         )
     print("\nfinished！")
